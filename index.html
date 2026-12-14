@@ -19,6 +19,9 @@ body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans
 .topbar h1{font-size:1.1rem;font-weight:700;margin:0;}
 .layout{display:flex;min-height:calc(100vh - 74px);}
 .sidebar{width:230px;flex-shrink:0;background:var(--sb-bg);padding:20px 0;position:sticky;top:74px;height:calc(100vh - 74px);overflow-y:auto;}
+.sidebar a.sb-home{position:absolute;left:0;right:0;bottom:36px;}
+.sb-version{position:absolute;left:12px;bottom:14px;font-size:.72rem;color:var(--sb-txt);}
+@media(max-width:991px){.sidebar a.sb-home,.sb-version{position:static!important;}}
 .sidebar a{display:flex;align-items:center;gap:10px;color:var(--sb-txt);text-decoration:none;padding:10px 20px;font-size:.87rem;border-left:3px solid transparent;transition:all .18s;}
 .sidebar a:hover,.sidebar a.active{background:rgba(255,255,255,.07);color:#fff;border-left-color:#60a5fa;}
 .content{flex:1;padding:26px;overflow:hidden;}
@@ -52,6 +55,23 @@ body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans
   .sidebar{width:100%;height:auto;position:relative;top:0;display:flex;flex-wrap:wrap;padding:6px 0;}
   .sidebar a{border-left:none;flex:1 1 45%;}
 }
+/* ---------- Control de cambios ---------- */
+.ver-cambios{border:0; background:none; margin:0; padding:0 0.5rem; font:inherit; color:inherit; cursor:pointer}
+.ver-cambios:hover{text-decoration:underline}
+.ver-cambios:focus-visible{outline:2px solid currentColor; outline-offset:-2px}
+.barra-pie .ver-cambios{align-self:stretch; margin-right:-0.5rem}
+#cambios{border:0; border-radius:8px; padding:0; width:calc(100% - 2rem); max-width:44rem; max-height:none; overflow:hidden; background:var(--blanco-base,var(--bg-card,#fff)); color:inherit; box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#cambios::backdrop{background:rgba(0,0,0,.35)}
+.cambios-cab{display:flex; align-items:center; justify-content:space-between; padding:1.25rem 1.5rem; border-bottom:1px solid var(--gris-10,var(--border,#e6e6e6))}
+.cambios-cab h2{margin:0; font-size:1.1875rem; font-weight:500}
+.cambios-cab button{border:0; background:none; color:inherit; width:2.25rem; height:2.25rem; border-radius:4px; display:grid; place-items:center; cursor:pointer}
+.cambios-cab button:hover{background:var(--gris-5,var(--border,#f2f2f2))}
+.cambios-caja{max-height:70vh; overflow:auto; padding:0 1.5rem 1.5rem}
+.cambios-caja table{border-collapse:collapse; width:100%; font-size:0.9375rem}
+.cambios-caja th{position:sticky; top:0; background:var(--blanco-base,var(--bg-card,#fff)); text-align:left; font-weight:700; padding:1rem 1rem 0.5rem 0; border-bottom:1px solid var(--gris-30,var(--border,#b3b3b3))}
+.cambios-caja td{vertical-align:top; padding:0.625rem 1rem 0.625rem 0; border-bottom:1px solid var(--gris-10,var(--border,#e6e6e6))}
+.cambios-caja td:nth-child(-n+2){white-space:nowrap; font-variant-numeric:tabular-nums}
+@media print{#cambios{display:none}}
 </style>
 </head>
 <body>
@@ -79,6 +99,8 @@ body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans
     <!-- <a href="#s5"><i class="fa-solid fa-user-check fa-fw"></i>MIT por Equipo</a> -->
     <!-- <a href="#s6"><i class="fa-solid fa-file-alt fa-fw"></i>Resumen FH</a> -->
     <!-- <a href="#s7"><i class="fa-solid fa-layer-group fa-fw"></i>Resumen Programas</a> -->
+    <a class="sb-home" href="https://lab-reportes.bienes.cl/" target="_top" title="Ir al Portal de Visualizaciones"><i class="fa-solid fa-house fa-fw"></i><span class="txt">Portal de Visualizaciones</span></a>
+    <div class="sb-version"><button type="button" class="ver-cambios" aria-label="Versión v0: ver control de cambios" title="Ver control de cambios" aria-haspopup="dialog" onclick="document.getElementById('cambios').showModal()">v0</button></div>
   </nav>
 
   <main class="content">
@@ -1030,7 +1052,7 @@ function bindEvents(){
     bootstrap.Modal.getOrCreateInstance(document.getElementById("m-pdf")).show();});
   document.getElementById("btn-pdf").addEventListener("click",exportPDF);
 
-  document.querySelectorAll(".sidebar a").forEach(a=>{
+  document.querySelectorAll('.sidebar a[href^="#"]').forEach(a=>{
     a.addEventListener("click",function(e){
       e.preventDefault();
       document.querySelectorAll(".sidebar a").forEach(x=>x.classList.remove("active"));
@@ -1067,5 +1089,20 @@ document.addEventListener("DOMContentLoaded",()=>{
   /* renderS7(); // S7 comentada */
 });
 </script>
+<!-- Control de cambios: una fila por cambio visible, la más nueva arriba (las
+     cargas de datos no se anotan). Al subir de versión, cambiar también el
+     botón .ver-cambios. -->
+<dialog id="cambios" aria-labelledby="cambios-tit">
+  <div class="cambios-cab"><h2 id="cambios-tit">Control de cambios</h2>
+    <button type="button" aria-label="Cerrar" onclick="this.closest('dialog').close()"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
+  <div class="cambios-caja" tabindex="0" role="region" aria-labelledby="cambios-tit"><table>
+    <thead><tr><th scope="col">Versión</th><th scope="col">Fecha</th><th scope="col">Cambio</th></tr></thead>
+    <tbody>
+      <tr><td>v0</td><td>14-12-2026</td><td>Control de cambios: se abre al presionar la versión.</td></tr>
+      <tr><td>v0</td><td>02-11-2026</td><td>Enlace al Portal de Visualizaciones en el menú.</td></tr>
+      <tr><td>v0</td><td>31-07-2026</td><td>Primera publicación del panel.</td></tr>
+    </tbody>
+  </table></div>
+</dialog>
 </body>
 </html>
