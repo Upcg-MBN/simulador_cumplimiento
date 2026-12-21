@@ -3,6 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  // Plantilla de paneles (21-12-2026): modo y tema, antes de pintar.
+  //  - embebido (dentro del iframe del portal): sin logo, título ni enlace al portal. El tema lo fija
+  //    el portal (?tema=light|dark o postMessage {tipo:'tema'}); si no, el del equipo.
+  //  - aparte: el tema elegido con el botón (localStorage 'pgi_theme') o el del equipo.
+  (function () {
+    var d = document.documentElement, q = new URLSearchParams(location.search), t = null;
+    var emb = q.get('modo') ? q.get('modo') === 'embebido' : window.self !== window.top;
+    d.setAttribute('data-modo', emb ? 'embebido' : 'aparte');
+    try { t = emb ? q.get('tema') : localStorage.getItem('pgi_theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    d.setAttribute('data-bs-theme', t);
+  })();
+</script>
 <title>Simulador de cumplimiento compromisos 2026</title>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -72,6 +86,12 @@ body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans
 .cambios-caja td{vertical-align:top; padding:0.625rem 1rem 0.625rem 0; border-bottom:1px solid var(--gris-10,var(--border,#e6e6e6))}
 .cambios-caja td:nth-child(-n+2){white-space:nowrap; font-variant-numeric:tabular-nums}
 @media print{#cambios{display:none}}
+/* Plantilla de paneles (21-12-2026): dentro del portal, sin logo, título ni enlace al portal (los pone
+   el portal) y sin botón de modo oscuro (el tema lo manda el portal). */
+[data-modo="embebido"] .topbar{background:var(--bg-card);color:var(--txt);padding:8px 24px;box-shadow:none;
+  border-top:3px solid #0051a8;border-bottom:1px solid var(--border)}
+[data-modo="embebido"] :is(.topbar img, .topbar h1, #btnDark, .sb-home){display:none}
+[data-modo="embebido"] .topbar small{opacity:1 !important;color:var(--txt-s)}
 </style>
 </head>
 <body>
@@ -100,7 +120,7 @@ body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans
     <!-- <a href="#s6"><i class="fa-solid fa-file-alt fa-fw"></i>Resumen FH</a> -->
     <!-- <a href="#s7"><i class="fa-solid fa-layer-group fa-fw"></i>Resumen Programas</a> -->
     <a class="sb-home" href="https://lab-reportes.bienes.cl/" target="_top" title="Ir al Portal de Visualizaciones"><i class="fa-solid fa-house fa-fw"></i><span class="txt">Portal de Visualizaciones</span></a>
-    <div class="sb-version"><button type="button" class="ver-cambios" aria-label="Versión v0: ver control de cambios" title="Ver control de cambios" aria-haspopup="dialog" onclick="document.getElementById('cambios').showModal()">v0</button></div>
+    <div class="sb-version"><button type="button" class="ver-cambios" aria-label="Versión v1: ver control de cambios" title="Ver control de cambios" aria-haspopup="dialog" onclick="document.getElementById('cambios').showModal()">v1</button></div>
   </nav>
 
   <main class="content">
@@ -937,13 +957,33 @@ function renderS7(){
 ══════════════════════════════════════════════ */
 
 /* ── Modo oscuro ── */
-function toggleDark(){
-  const h=document.documentElement,nxt=h.getAttribute("data-bs-theme")==="dark"?"light":"dark";
-  h.setAttribute("data-bs-theme",nxt);localStorage.setItem("pgi_theme",nxt);
-  document.getElementById("darkLbl").textContent=nxt==="dark"?"Modo claro":"Modo oscuro";
-  document.querySelector("#btnDark i").className=nxt==="dark"?"fa-solid fa-sun me-1":"fa-solid fa-moon me-1";
+/* Plantilla de paneles (21-12-2026): sigue al equipo o al portal; el botón elige el contrario del
+   equipo, y volver al del equipo borra la elección. */
+const temaEquipo=matchMedia("(prefers-color-scheme: dark)");
+let temaFijo=null;
+try{temaFijo=document.documentElement.getAttribute("data-modo")==="embebido"?new URLSearchParams(location.search).get("tema"):localStorage.getItem("pgi_theme");}catch(e){}
+if(temaFijo!=="light"&&temaFijo!=="dark")temaFijo=null;
+function aplicarTema(){
+  const t=temaFijo||(temaEquipo.matches?"dark":"light");
+  document.documentElement.setAttribute("data-bs-theme",t);
+  document.getElementById("darkLbl").textContent=t==="dark"?"Modo claro":"Modo oscuro";
+  document.querySelector("#btnDark i").className=t==="dark"?"fa-solid fa-sun me-1":"fa-solid fa-moon me-1";
 }
-function loadTheme(){if(localStorage.getItem("pgi_theme")==="dark")toggleDark();}
+function toggleDark(){
+  const nxt=document.documentElement.getAttribute("data-bs-theme")==="dark"?"light":"dark";
+  temaFijo=nxt===(temaEquipo.matches?"dark":"light")?null:nxt;
+  try{temaFijo?localStorage.setItem("pgi_theme",temaFijo):localStorage.removeItem("pgi_theme");}catch(e){}
+  aplicarTema();
+}
+function loadTheme(){
+  aplicarTema();
+  temaEquipo.addEventListener("change",()=>{if(!temaFijo)aplicarTema();});
+  // Aviso del portal: sólo de la ventana que contiene al panel.
+  addEventListener("message",e=>{
+    if(document.documentElement.getAttribute("data-modo")!=="embebido"||e.source!==parent||!e.data||e.data.tipo!=="tema")return;
+    const v=e.data.valor;temaFijo=v==="light"||v==="dark"?v:null;aplicarTema();
+  });
+}
 
 /* ── PDF ── */
 async function exportPDF(){
@@ -1098,6 +1138,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   <div class="cambios-caja" tabindex="0" role="region" aria-labelledby="cambios-tit"><table>
     <thead><tr><th scope="col">Versión</th><th scope="col">Fecha</th><th scope="col">Cambio</th></tr></thead>
     <tbody>
+      <tr><td>v1</td><td>21-12-2026</td><td>Dentro del portal se oculta el encabezado propio (logo, título y modo oscuro) y el enlace al portal. El modo oscuro sigue al equipo o al portal; el botón alterna con el contrario y, al volver al del equipo, lo sigue de nuevo.</td></tr>
       <tr><td>v0</td><td>14-12-2026</td><td>Control de cambios: se abre al presionar la versión.</td></tr>
       <tr><td>v0</td><td>02-11-2026</td><td>Enlace al Portal de Visualizaciones en el menú.</td></tr>
       <tr><td>v0</td><td>31-07-2026</td><td>Primera publicación del panel.</td></tr>
